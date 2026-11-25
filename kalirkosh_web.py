@@ -146,14 +146,18 @@ else:
     quote_path = REPETETIV_FOOD_ORDER_PATH if repetitive_food_order.lower() == 'y' else pick_file()
 quote_path = quote_path.replace('/', '\\')
 
-click(TAB_ATTACHMENTS)
-click(ARCHIVE_SERVICES)
-fill(DOCUMENT_DESCRIPTION, 'quote')
-click(UPLOAD_TO_SERVER)
-upload_file(UPLOAD_FILE_FIELD, quote_path, timeout=30)
-sleep(2)
-# "File already exists on the server" questions are browser messages - the console asks about them.
-click(UPLOAD_APPROVE)
+if quote_path:
+    click(TAB_ATTACHMENTS)
+    click(ARCHIVE_SERVICES)
+    fill(DOCUMENT_DESCRIPTION, 'quote')
+    click(UPLOAD_TO_SERVER)
+    upload_file(UPLOAD_FILE_FIELD, quote_path, timeout=30)
+    sleep(2)
+    # "File already exists on the server" questions are browser messages - the console asks about them.
+    click(UPLOAD_APPROVE)
+else:
+    stop_if_requested(beep_and_ask("No quote file was chosen. Upload it in Tafnit by hand if needed, come back "
+                                   "here, and press Enter to continue or s to stop and exit\n"))
 
 # %% Add note
 click(TAB_NOTES, timeout=30)
@@ -206,16 +210,34 @@ if scientific:
     else:
         print("Invalid input. Please enter 'y' for rosh electroptics format or 'n' for other formats.")
         exit()
+    print("(If there is no items file, e.g. a quote with a single item, cancel the file window to fill the items by hand.)")
     items_path = pick_file(filetypes=(("CSV and Excel", "*.csv *.xls *.xlsx"),))
 else:
     items_path = quote_path
 
-df = load_tabular_data(items_path)
-df = parse_quote_table(df, rosh_electroptics_format=rosh_electroptics_format, scientific=scientific)
 
-for _, item_row in df.iterrows():
-    fill_item_row(item_row)
-    sleep(ROW_PAUSE_SECONDS)
+def read_items(path: str) -> pd.DataFrame | None:
+    """The items of the quote, or None if there is no file or it could not be read (the items
+    are then filled by hand)."""
+    if not path:
+        return None
+    try:
+        return parse_quote_table(load_tabular_data(path), rosh_electroptics_format=rosh_electroptics_format,
+                                 scientific=scientific)
+    except Exception:
+        traceback.print_exc()
+        print(f"\nCould not read the items from {path}.")
+        return None
+
+
+df = read_items(items_path)
+if df is None:
+    stop_if_requested(beep_and_ask("Fill the items in Tafnit by hand (including עדכן שורה for each one), come back "
+                                   "here, and press Enter to continue or s to stop and exit\n"))
+else:
+    for _, item_row in df.iterrows():
+        fill_item_row(item_row)
+        sleep(ROW_PAUSE_SECONDS)
 
 # %% Save and customs form
 continue_keyword = beep_and_ask("Would you like to save and continue? press y to save and continue, or n to exit without saving.\n")

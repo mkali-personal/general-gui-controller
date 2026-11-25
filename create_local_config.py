@@ -20,6 +20,9 @@ SETTINGS = {
                         "Tafnit / Weizmann login password (used by kalirkosh.py, kalirkosh_web.py, open_moodle.py)"),
     "REPETETIV_FOOD_ORDER_PATH": (r'r"C:\path\to\food order.xlsx"',
                                   "Full path to the quote file used for the repeating food order (used by kalirkosh.py, kalirkosh_web.py)"),
+    "CHROME_PATH": ('""',
+                    r'Full path to chrome.exe, e.g. r"C:\Program Files\Google\Chrome\Application\chrome.exe". '
+                    "Leave empty to find Chrome automatically (used by core/web_controller.py)"),
     "PATH_STT_MODEL": (r'r"C:\path\to\vosk-model-folder"',
                        "Folder of the Vosk speech-to-text model (used by core/kalifcode.py)"),
 }

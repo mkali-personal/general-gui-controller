@@ -18,9 +18,12 @@ To find out how to name an element, run list_elements() while the page is open, 
 `playwright codegen <url>` in a terminal (it opens a browser and writes code for each click you
 make - the web counterpart of record_gui_template).
 """
+import os
+import shutil
 import socket
 import subprocess
 import time
+import winreg
 import winsound
 from pathlib import Path
 from typing import Iterator
@@ -28,7 +31,12 @@ from typing import Iterator
 from playwright.sync_api import BrowserContext, Error as PlaywrightError, Locator, Page, sync_playwright
 
 # Constants
-CHROME_PATH = r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
+# Where Chrome is usually installed. A different place can be set as CHROME_PATH in local_config.py.
+CHROME_USUAL_PATHS = [
+    Path(os.environ.get('PROGRAMFILES', r'C:\Program Files')) / r'Google\Chrome\Application\chrome.exe',
+    Path(os.environ.get('PROGRAMFILES(X86)', r'C:\Program Files (x86)')) / r'Google\Chrome\Application\chrome.exe',
+    Path(os.environ.get('LOCALAPPDATA', '')) / r'Google\Chrome\Application\chrome.exe',  # installed for one user only
+]
 CHROME_DEBUG_PORT = 9222
 # Chrome refuses remote control of the everyday profile, so automation runs in its own profile
 # folder. Log-ins made there (once) are remembered between runs.
@@ -59,6 +67,38 @@ def _port_is_open(port: int) -> bool:
         return s.connect_ex(('127.0.0.1', port)) == 0
 
 
+def _chrome_from_registry() -> str | None:
+    """Where Windows itself says chrome.exe is (the "App Paths" entry the Chrome installer writes)."""
+    key_path = r'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe'
+    for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(root, key_path) as key:
+                return winreg.QueryValue(key, None)
+        except OSError:
+            continue
+    return None
+
+
+def find_chrome() -> str:
+    """Return the path of chrome.exe: CHROME_PATH from local_config.py if it is set, otherwise the
+    first place Chrome is found in (the Windows registry, the usual install folders, the PATH)."""
+    try:
+        from local_config import CHROME_PATH as configured_path
+    except ImportError:  # no local_config.py, or no CHROME_PATH in it
+        configured_path = ''
+    if configured_path:
+        if Path(configured_path).is_file():
+            return str(configured_path)
+        print(f"[WARNING] CHROME_PATH in local_config.py does not exist: {configured_path}. Looking for Chrome elsewhere.")
+
+    candidates = [_chrome_from_registry(), *CHROME_USUAL_PATHS, shutil.which('chrome')]
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            return str(candidate)
+    raise FileNotFoundError("[ERROR] Could not find Chrome. Set CHROME_PATH in local_config.py to the full path "
+                            "of chrome.exe (run create_local_config.py to add that setting).")
+
+
 def connect_to_chrome(port: int = CHROME_DEBUG_PORT, profile_dir: str = CHROME_PROFILE_DIR,
                       new_tab: bool = True) -> Page:
     """Connect to the automation Chrome window, starting it first if it is not running.
@@ -66,7 +106,7 @@ def connect_to_chrome(port: int = CHROME_DEBUG_PORT, profile_dir: str = CHROME_P
     Returns the tab that later calls act on (a new tab if new_tab, else the last open one)."""
     global _playwright, _context, _page
     if not _port_is_open(port):
-        subprocess.Popen([CHROME_PATH, f'--remote-debugging-port={port}', f'--user-data-dir={profile_dir}',
+        subprocess.Popen([find_chrome(), f'--remote-debugging-port={port}', f'--user-data-dir={profile_dir}',
                           '--no-first-run', '--no-default-browser-check'])
         deadline = time.time() + 20
         while not _port_is_open(port):
