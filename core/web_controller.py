@@ -148,7 +148,13 @@ def current_page() -> Page:
 
 
 def open_url(url: str) -> None:
-    current_page().goto(url)
+    try:
+        current_page().goto(url)
+    except PlaywrightError as e:
+        if 'net::ERR_' not in str(e):  # a network error, e.g. ERR_NAME_NOT_RESOLVED or ERR_CONNECTION_TIMED_OUT
+            raise
+        raise ConnectionError(f"[ERROR] Could not reach {url}\nCheck the internet connection. Sites of the institute "
+                              f"(e.g. Tafnit) are reachable from outside only with the VPN on.\n({e.message.splitlines()[0]})") from None
 
 
 # --- Finding elements -------------------------------------------------------

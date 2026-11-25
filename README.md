@@ -15,7 +15,13 @@ The project is managed with [uv](https://docs.astral.sh/uv/) — a fast Python p
    ```
    This single command reads `.python-version` (Python 3.11), downloads that Python if it's missing, creates `.venv/`, and installs all locked dependencies. It typically takes seconds thanks to uv's global cache.
 
-3. **Run scripts** through the environment (no manual activation needed):
+3. **Create your personal settings file**, `local_config.py` (user names, passwords, file paths). It is not part of the repository (it is in `.gitignore`), so every computer needs its own:
+   ```powershell
+   uv run create_local_config.py
+   ```
+   Then open `local_config.py` and replace the dummy values with your own. Settings you don't use can keep their dummy values; a script that needs one of them stops and says which. After pulling changes, run it again: it adds any new settings without touching the ones you filled in.
+
+4. **Run scripts** through the environment (no manual activation needed):
    ```powershell
    uv run kalirkosh.py
    ```

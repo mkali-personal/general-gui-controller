@@ -30,7 +30,9 @@ from core.general_gui_controller import pick_file
 from core.quote_parsing import load_tabular_data, parse_quote_table
 from core.web_controller import (choose, click, connect_to_chrome, exists, fill, open_url, press, read_value,
                                  upload_file, wait_for, wait_until)
-from local_config import REPETETIV_FOOD_ORDER_PATH, TAFNIT_PASSWORD, TAFNIT_USER_NAME
+from create_local_config import read_local_settings
+
+TAFNIT_USER_NAME, TAFNIT_PASSWORD = read_local_settings('TAFNIT_USER_NAME', 'TAFNIT_PASSWORD')
 
 TAFNIT_URL = r"https://tafnit.weizmann.ac.il/MENU1/LOGINNoD.CSP"
 ROW_PAUSE_SECONDS = 2
@@ -143,7 +145,10 @@ if scientific:
     quote_path = pick_file()
 else:
     repetitive_food_order = beep_and_ask("Do you want to use the repetitive food orders excel? (y/n)")
-    quote_path = REPETETIV_FOOD_ORDER_PATH if repetitive_food_order.lower() == 'y' else pick_file()
+    if repetitive_food_order.lower() == 'y':
+        quote_path, = read_local_settings('REPETETIV_FOOD_ORDER_PATH')
+    else:
+        quote_path = pick_file()
 quote_path = quote_path.replace('/', '\\')
 
 if quote_path:

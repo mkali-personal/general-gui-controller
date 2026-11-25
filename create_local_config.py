@@ -6,7 +6,14 @@ a new computer, then open local_config.py and replace the dummy values.
 
 If local_config.py already exists, it is not overwritten: only settings that
 are missing from it are added at the end, with dummy values.
+
+Scripts read their settings with read_local_settings(), which stops with a
+clear message when the file or a setting is missing or still has its dummy value:
+    from create_local_config import read_local_settings
+    USER_NAME, PASSWORD = read_local_settings('TAFNIT_USER_NAME', 'TAFNIT_PASSWORD')
 """
+import ast
+import importlib
 import re
 from pathlib import Path
 
@@ -26,6 +33,41 @@ SETTINGS = {
     "PATH_STT_MODEL": (r'r"C:\path\to\vosk-model-folder"',
                        "Folder of the Vosk speech-to-text model (used by core/kalifcode.py)"),
 }
+
+
+class LocalConfigError(Exception):
+    """local_config.py is missing, or a setting in it is missing or not filled in."""
+
+
+def read_local_settings(*names):
+    """Return the values of the given settings from local_config.py, in the same order.
+
+    Raises LocalConfigError, with what to do, if local_config.py does not exist, or a setting is
+    missing from it or still has the dummy value that create_local_config.py put there."""
+    try:
+        local_config = importlib.import_module('local_config')
+    except ModuleNotFoundError as e:
+        if e.name != 'local_config':
+            raise
+        raise LocalConfigError(
+            f"local_config.py does not exist. It holds your personal settings (user names, passwords, paths) "
+            f"and is not part of the repository.\nRun create_local_config.py once, then open {CONFIG_PATH} and "
+            f"replace the dummy values with your own.") from None
+
+    missing = [name for name in names if not hasattr(local_config, name)]
+    not_filled = [name for name in names if name not in missing and name in SETTINGS
+                  and getattr(local_config, name) == ast.literal_eval(SETTINGS[name][0])
+                  and SETTINGS[name][0] != '""']  # an empty dummy means "optional"
+    problems = []
+    if missing:
+        problems.append(f"Missing from local_config.py: {', '.join(missing)}.\n"
+                        f"Run create_local_config.py to add them, then fill in their values.")
+    if not_filled:
+        problems.append(f"Still the dummy value in local_config.py: {', '.join(not_filled)}.\n"
+                        f"Open {CONFIG_PATH} and replace them with your own values.")
+    if problems:
+        raise LocalConfigError('\n'.join(problems))
+    return [getattr(local_config, name) for name in names]
 
 
 def setting_lines(names):
