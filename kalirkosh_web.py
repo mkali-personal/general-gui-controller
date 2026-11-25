@@ -29,7 +29,7 @@ import pandas as pd
 from core.general_gui_controller import pick_file
 from core.quote_parsing import load_tabular_data, parse_quote_table
 from core.web_controller import (choose, click, connect_to_chrome, exists, fill, open_url, press, read_value,
-                                 type_text, upload_file, wait_for, wait_until)
+                                 upload_file, wait_for, wait_until)
 from local_config import REPETETIV_FOOD_ORDER_PATH, TAFNIT_PASSWORD, TAFNIT_USER_NAME
 
 TAFNIT_URL = r"https://tafnit.weizmann.ac.il/MENU1/LOGINNoD.CSP"
@@ -74,12 +74,15 @@ UPDATE_ROW = tab('KSVLIN')                                     # עדכן שור
 CATEGORY_FIELDS = ['css=#KitlugFLD0A', 'css=#KitlugFLD0B', 'css=#KitlugFLD0C']   # קטגוריה 1-3
 CATEGORIES_SCIENTIFIC = ['Scientific Equipment', 'Laboratory Instruments']
 CATEGORIES_FOOD = ['שירותים', 'אירועים, כיבוד, וארוח', 'כיבוד קל']
-# Save, and the customs form (customs steps not checked yet)
+# Save, and the customs form (names read from the customs pop-up on 2026-11-25)
 SAVE = tab('KSAVE')                                            # שמירה
-CUSTOMS = tab('KNISCUSTOM')                                    # טופס הצהרה למכס
-MANUAL_FORM = 'טופס ידני'
-ITEMS_USAGE = 'שימוש'
-CUSTOMS_CONFIRM = 'אישור'
+CUSTOMS = tab('KNISCUSTOM')                                    # טופס הצהרה למכס (opens a pop-up window)
+MANUAL_FORM = tab('AUTOYADANI')                                # טופס ידני
+ITEMS_DESCRIPTION = 'css=#RemarkTubin'                         # תאור טובין
+ITEMS_USAGE = 'css=#RemarkDetalis'                             # פרטים ושימוש הטובין במחקר\הוראה
+# The pop-up's אישור has the same name (KSAVE) as the main page's שמירה, and the main page has its
+# own אישור (KUPDT), so it is picked as the KSAVE on the page that has the customs text boxes.
+CUSTOMS_CONFIRM = 'css=body:has(#RemarkTubin) input[name=KSAVE]'
 
 
 def wait_for_tafnit_page() -> None:
@@ -225,7 +228,7 @@ if scientific:
     click(TAB_ATTACHMENTS, timeout=30)
     click(CUSTOMS)
     click(MANUAL_FORM)
-    type_text("optics equipment")
+    fill(ITEMS_DESCRIPTION, "optics equipment")
     fill(ITEMS_USAGE, "Will be used to run optics experiments in the physics department. non-military usage")
     click(CUSTOMS_CONFIRM)
 
