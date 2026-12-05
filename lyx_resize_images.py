@@ -1,7 +1,7 @@
 """Give every image in the LyX document that is open right now a standard size - in place.
 
 Images that already have a size (width, height or scale) are left as they are. Every other image gets:
-  * width 65col%  - its size in the exported PDF;
+  * width PDF_WIDTH (e.g. 100col%) - its size in the exported PDF;
   * lyxscale N    - its size on screen in LyX, as a percent of the image's own pixel size, chosen so
                     the image shows about LYX_DISPLAY_WIDTH_PIXELS wide (only for image types Pillow
                     can read, e.g. png / jpg; others keep LyX's default). An existing lyxscale is kept.
@@ -26,7 +26,7 @@ from ctypes import wintypes
 from PIL import Image
 
 LYX_SERVER_PIPE = "\\\\.\\pipe\\" + os.path.join(os.environ['APPDATA'], "LyX2.5", "lyxpipe")  # LyX's default
-PDF_WIDTH = '65col%'
+PDF_WIDTH = '100col%'
 LYX_DISPLAY_WIDTH_PIXELS = 600
 LYXSCALE_RANGE = (5, 100)  # never enlarge images beyond their own size on screen
 SIZE_KEYS = ('width', 'height', 'scale')

@@ -6,8 +6,9 @@
   3. LyX is told (through the LyX server, see lyx_resize_images.py) to insert a graphics inset with
      that file at its cursor. LyX keeps its cursor while another window has the focus, so the image
      lands where the cursor was when you left LyX.
-  4. The image gets the same size as lyx_resize_images.py gives: width 65col% in the PDF, and a
-     lyxscale that shows it about LYX_DISPLAY_WIDTH_PIXELS wide on screen.
+  4. The image gets the same size as lyx_resize_images.py gives: width PDF_WIDTH (e.g. 100col%) in
+     the PDF, and a lyxscale that shows it about LYX_DISPLAY_WIDTH_PIXELS wide on screen.
+  5. The paragraph the image is in is centered.
 The document is not saved - the insert is an ordinary change in LyX that can be undone with Ctrl+Z.
 """
 import os
@@ -54,6 +55,9 @@ def main() -> None:
     params.append(f"filename {image_path.replace(os.sep, '/')}")
     send_lyx_command('inset-insert', 'graphics ' + ' '.join(params))
     print("Image inserted at LyX's cursor.")
+    # The cursor is still in the image's paragraph, so this centers that paragraph.
+    send_lyx_command('paragraph-params', '\\align center')
+    print("Image paragraph centered.")
 
 
 if __name__ == '__main__':
